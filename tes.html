@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PT Berkah Jaya - Black Typography & Infinite Scroll Pattern</title>
+
+<!-- Three.js for WebGL Pixelation Effect -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<!-- Lenis for Smooth Scrolling -->
+<script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+
+<style>
+    /* Reset dasar agar tampilan bersih */
+    body, html {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Helvetica Neue', Arial, sans-serif;
+        background-color: #f4f4f4; /* Latar belakang bersih/putih abu-abu */
+        color: #000000;
+        overflow-x: hidden;
+    }
+
+    /* === LAYER 1: TULISAN PERUSAHAAN (FIXED PUSAT LENGKAP) === */
+    .bg-layer {
+        position: fixed; /* Diam tidak kemana-mana saat discroll */
+        top: 0; left: 0;
+        width: 100vw; height: 100vh;
+        z-index: 1; /* Paling belakang */
+        pointer-events: none;
+    }
+
+    .center-title {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 8rem;
+        font-weight: bold;
+        letter-spacing: -6px;
+        white-space: nowrap;
+        color: #000000; /* Dibuat hitam pekat sesuai keinginan */
+        will-change: transform;
+    }
+
+    /* === HEADER NAVIGASI (FIXED) === */
+    header {
+        position: fixed;
+        top: 30px;
+        left: 40px;
+        right: 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        z-index: 30;
+    }
+    
+    .logo-icon { font-weight: bold; font-size: 1.5rem; }
+    .nav-center { display: flex; gap: 60px; font-size: 0.85rem; font-weight: 600; letter-spacing: 2px; transform: translateX(-40px); }
+    .nav-center span { cursor: pointer; transition: color 0.3s; }
+    .nav-center span:hover { color: #d4af37; }
+    .lang-switch { font-size: 0.85rem; font-weight: 600; letter-spacing: 2px; color: #999; cursor: pointer; }
+    .lang-switch .active { color: #000; }
+
+    /* === WEBGL CANVAS OVERLAY === */
+    #webgl-canvas {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100vw; height: 100vh;
+        z-index: 10; /* Berada di antara background teks dan elemen box html untuk klik */
+        pointer-events: none;
+    }
+
+    /* === LAYER 2: SCROLL CONTAINER UTAMA === */
+    .scroll-content {
+        position: relative;
+        width: 100vw;
+        /* Height otomatis setara kelipatan panjang anak elemennya (.portfolio-section) */
+        z-index: 20; 
+    }
+
+    /* === POLA BAGIAN REPETITIF (KONSISTENSI LAYOUT) === */
+    .portfolio-section {
+        position: relative;
+        width: 100vw;
+        height: 100vh; /* 1 Section = 1 Tumpukan / 1 Frame pergerakan */
+    }
+
+    .img-box {
+        position: absolute; 
+        background-color: transparent !important;
+        cursor: pointer;
+        will-change: transform;
+    }
+
+    /* Kordinat Template Asli (Pola Konsisten untuk semua section) */
+    .img-top-center { top: 6%; left: 32%; width: 38%; height: 35%; }
+    .img-top-left { top: 10%; left: 5%; width: 10%; height: 18%; }
+    .img-top-right-corner { top: 0; right: 4%; width: 12%; height: 10%; }
+    .img-right-middle { top: 30%; right: 4%; width: 16%; height: 32%; }
+    .img-bottom-left { bottom: 15%; left: 21%; width: 10%; height: 28%; }
+    .img-bottom-right { bottom: 10%; right: 18%; width: 18%; height: 22%; }
+    .img-bottom-edge { bottom: -5%; left: 5%; width: 24%; height: 15%; }
+
+    /* === STATIC FOOTER (FIXED BAWAH) === */
+    footer {
+        position: fixed;
+        bottom: 30px;
+        left: 40px;
+        right: 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 2px;
+        z-index: 30;
+    }
+    .footer-left { display: flex; gap: 30px; }
+    .footer-center { display: flex; gap: 60px; transform: translateX(20px); }
+    footer span { cursor: pointer; transition: color 0.3s; }
+    footer span:hover { color: #d4af37; }
+
+</style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-icon">&#128100;</div> 
+        <div class="nav-center">
+            <span>[PROJECTS]</span>
+            <span>[STUDIO]</span>
+            <span>[CONTACT]</span>
+        </div>
+        <div class="lang-switch"><span class="active">[ID]</span> / <span>[EN]</span></div>
+    </header>
+
+    <footer>
+        <div class="footer-left"><span>[COOKIES]</span><span>[PRIVACY]</span></div>
+        <div class="footer-center"><span>[INSTAGRAM]</span><span>[LINKEDIN]</span></div>
+    </footer>
+
+    <!-- LAYER 1: TULISAN PERUSAHAAN STAY FIXED -->
+    <div class="bg-layer">
+        <div class="center-title">Berkah Jaya.</div>
+    </div>
+
+    <!-- WEBGL KANVAS -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- LAYER 2: PENEMPATAN KONSISTEN (Terus gulung ke bawah dengan layout yang persis sama) -->
+    <div class="scroll-content">
+        
+        <!-- ======================= TUMPUKAN 1 ======================= -->
+        <div class="portfolio-section">
+            <div class="img-box img-top-center" data-src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"></div>
+            <div class="img-box img-top-left" data-src="https://images.unsplash.com/photo-1513694203232-719a280e022f?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-top-right-corner" data-src="https://images.unsplash.com/photo-1449844908441-8829872d2607?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-right-middle" data-src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80"></div>
+            <div class="img-box img-bottom-left" data-src="https://images.unsplash.com/photo-1558904541-efa843a96f0a?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-bottom-right" data-src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"></div>
+            <div class="img-box img-bottom-edge" data-src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"></div>
+        </div>
+
+        <!-- ======================= TUMPUKAN 2 ======================= -->
+        <div class="portfolio-section">
+            <div class="img-box img-top-center" data-src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=80"></div>
+            <div class="img-box img-top-left" data-src="https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-top-right-corner" data-src="https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-right-middle" data-src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=500&q=80"></div>
+            <div class="img-box img-bottom-left" data-src="https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-bottom-right" data-src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=600&q=80"></div>
+            <div class="img-box img-bottom-edge" data-src="https://images.unsplash.com/photo-1502005097973-15618baad226?auto=format&fit=crop&w=600&q=80"></div>
+        </div>
+
+        <!-- ======================= TUMPUKAN 3 ======================= -->
+        <div class="portfolio-section">
+            <div class="img-box img-top-center" data-src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"></div>
+            <div class="img-box img-top-left" data-src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-top-right-corner" data-src="https://images.unsplash.com/photo-1449844908441-8829872d2607?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-right-middle" data-src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=500&q=80"></div>
+            <div class="img-box img-bottom-left" data-src="https://images.unsplash.com/photo-1558904541-efa843a96f0a?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-bottom-right" data-src="https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=600&q=80"></div>
+            <div class="img-box img-bottom-edge" data-src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"></div>
+        </div>
+
+        <!-- ======================= TUMPUKAN 4 ======================= -->
+        <div class="portfolio-section">
+            <div class="img-box img-top-center" data-src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=80"></div>
+            <div class="img-box img-top-left" data-src="https://images.unsplash.com/photo-1513694203232-719a280e022f?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-top-right-corner" data-src="https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-right-middle" data-src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=500&q=80"></div>
+            <div class="img-box img-bottom-left" data-src="https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=400&q=80"></div>
+            <div class="img-box img-bottom-right" data-src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=600&q=80"></div>
+            <div class="img-box img-bottom-edge" data-src="https://images.unsplash.com/photo-1502005097973-15618baad226?auto=format&fit=crop&w=600&q=80"></div>
+        </div>
+
+    </div>
+
+<script>
+    // ==========================================
+    // 1. SMOOTH SCROLLING (LENIS)
+    // ==========================================
+    const lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    });
+
+    function raf(time) {
+        lenis.raf(time);
+        requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    // ==========================================
+    // 2. MOUSE TRACKING (Untuk Layer Parallax)
+    // ==========================================
+    const centerTitle = document.querySelector('.center-title');
+    const domItems = document.querySelectorAll('.img-box');
+    
+    let normMouseX = 0;
+    let normMouseY = 0;
+
+    let currentPanX = 0;
+    let currentPanY = 0;
+
+    window.addEventListener('mousemove', (e) => {
+        normMouseX = (e.clientX / window.innerWidth) * 2 - 1;
+        normMouseY = (e.clientY / window.innerHeight) * 2 - 1;
+    });
+
+    // ==========================================
+    // 3. WEBGL SETUP & COLOR/PIXELATION LOGIC
+    // ==========================================
+    const canvas = document.getElementById('webgl-canvas');
+    const scene = new THREE.Scene();
+    
+    // OrthographicCamera cocok untuk penempatan 2D akurat (Pixel-Perfect Flat Graphic)
+    const camera = new THREE.OrthographicCamera(
+        window.innerWidth / -2, window.innerWidth / 2, 
+        window.innerHeight / 2, window.innerHeight / -2, 
+        1, 1000
+    );
+    camera.position.z = 1;
+
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const vertexShader = `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    // Shader tidak menggunakan Grayscale; Menggunakan metode "Floor Block Mosaicking" WebGL
+    const fragmentShader = `
+      uniform sampler2D uTexture;
+      uniform float uHoverState;
+      varying vec2 vUv;
+
+      void main() {
+        vec2 uv = vUv;
+
+        // uHoverState = 0 saat diam, bergerak ke 1 saat dihover
+        // Resolusi normal: 2000 (Sangat tajam), Resolusi renyek kotak kecil: 30
+        float res = mix(2000.0, 30.0, uHoverState);
+        
+        // Memecah menjadi grid kotak untuk menciptakan efek low-bit (renyek)
+        if (uHoverState > 0.05) {
+          uv = floor(uv * res) / res;
+        }
+
+        vec4 texColor = texture2D(uTexture, uv);
+        
+        // Terapkan warna aslinya dari foto, tanpa graying / pencampuran
+        gl_FragColor = texColor; 
+      }
+    `;
+
+    const meshes = [];
+    const textureLoader = new THREE.TextureLoader();
+
+    // Map setiap DOM ke Mesh dengan mengandalkan memori Caching TextureLoader Three.js
+    domItems.forEach((item) => {
+      const url = item.getAttribute('data-src');
+      
+      // Keuntungan: Foto yang dibaca berulang tidak mengkonsumsi data tambahan (Otomatis Caching)
+      const texture = textureLoader.load(url);
+
+      const geometry = new THREE.PlaneGeometry(1, 1, 32, 32);
+      const material = new THREE.ShaderMaterial({
+        vertexShader: vertexShader,
+        fragmentShader: fragmentShader,
+        uniforms: {
+          uTexture: { value: texture },
+          uHoverState: { value: 0.0 }
+        },
+        transparent: true
+      });
+
+      const mesh = new THREE.Mesh(geometry, material);
+      
+      meshes.push({ dom: item, mesh: mesh });
+      scene.add(mesh);
+
+      // Event Listener Hover 
+      item.addEventListener('mouseenter', () => {
+        item.setAttribute('data-hover', 'true');
+        mesh.scaleTargetMultiplier = 1.02; // Efek zoom halus
+      });
+      item.addEventListener('mouseleave', () => {
+        item.setAttribute('data-hover', 'false');
+        mesh.scaleTargetMultiplier = 1.0;
+      });
+      
+      mesh.scaleMultiplier = 1.0;
+      mesh.scaleTargetMultiplier = 1.0;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.left = window.innerWidth / -2;
+      camera.right = window.innerWidth / 2;
+      camera.top = window.innerHeight / 2;
+      camera.bottom = window.innerHeight / -2;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ==========================================
+    // 4. ANIMATION RENDER LOOP (MOMENTUM & CULLING)
+    // ==========================================
+    function renderWebGL() {
+      // Kalkulasi inverse mapping untuk parallax pergerakan mouse
+      const targetPanX = -(normMouseX * 30);
+      const targetPanY = -(normMouseY * 30);
+
+      currentPanX += (targetPanX - currentPanX) * 0.05;
+      currentPanY += (targetPanY - currentPanY) * 0.05;
+
+      // Geser posisi teks perusahaan "Berkah Jaya." sebagai Background Master
+      centerTitle.style.transform = `translate(calc(-50% - ${currentPanX * 0.5}px), calc(-50% - ${currentPanY * 0.5}px))`;
+
+      meshes.forEach(obj => {
+        // Terapkan Parallax Translate pada elemen HTML agar klik dan sentuhan hitbox presisi (Seakan UI-nya melayang)
+        obj.dom.style.transform = `translate(${currentPanX}px, ${currentPanY}px)`;
+        
+        // Membaca posisi terbaru kotak CSS di layar (Ini mengakomodasi SCROLL dan PARALLAX Panning secara OTOMATIS)
+        const bounds = obj.dom.getBoundingClientRect();
+        
+        // Frustum Culling Manual: Sembunyikan dan skip rendering jika gambar WebGL berada penuh di luar vertikal monitor (Optimasi GPU)
+        if (bounds.top > window.innerHeight || bounds.bottom < 0) {
+            obj.mesh.visible = false;
+        } else {
+            obj.mesh.visible = true;
+            
+            // Animasi scale (membesar) saat diukur 
+            obj.mesh.scaleMultiplier += (obj.mesh.scaleTargetMultiplier - obj.mesh.scaleMultiplier) * 0.1;
+            obj.mesh.scale.set(bounds.width * obj.mesh.scaleMultiplier, bounds.height * obj.mesh.scaleMultiplier, 1);
+            
+            // Sinkronisasi posisi (Top, Kiri CSS diterjemahkan ke area Kanvas WebGL)
+            obj.mesh.position.x = bounds.left + bounds.width / 2 - window.innerWidth / 2;
+            obj.mesh.position.y = -(bounds.top + bounds.height / 2 - window.innerHeight / 2);
+        }
+
+        // Animasi Shader Pikselasi (Tingkatkan pelan-pelan)
+        const isHovered = obj.dom.getAttribute('data-hover') === 'true';
+        const uniforms = obj.mesh.material.uniforms;
+        
+        if (isHovered) {
+          uniforms.uHoverState.value += (1.0 - uniforms.uHoverState.value) * 0.12; 
+        } else {
+          uniforms.uHoverState.value += (0.0 - uniforms.uHoverState.value) * 0.12;
+        }
+      });
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(renderWebGL);
+    }
+    
+    renderWebGL();
+
+</script>
+</body>
+</html>

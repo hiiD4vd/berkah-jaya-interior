@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PT. Berkah Jaya Interior - Antigravity</title>
+    <!-- Font modern dari Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* Desain Visual */
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Mencegah scrollbar */
+            background-color: #0a192f; /* Latar Belakang Biru Korporat gelap elegan */
+            background-image: radial-gradient(circle at top right, #112240, #0a192f); /* Sedikit gradasi agar tidak flat */
+            font-family: 'Inter', sans-serif;
+            color: #ffffff;
+        }
+
+        /* Styling dasar untuk semua elemen yang akan dikontrol Matter.js */
+        .matter-elem {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            
+            /* Glassmorphism Effect */
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            
+            border-radius: 20px;
+            font-weight: 600;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            
+            cursor: grab;
+            user-select: none; /* Mencegah blok teks biru saat di-drag */
+            
+            /* Penting: Transform-origin di set center agar rotasi presisi */
+            transform-origin: center;
+            will-change: transform;
+            transition: border-color 0.3s ease, background 0.3s ease;
+        }
+
+        .matter-elem:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .matter-elem:active {
+            cursor: grabbing;
+        }
+
+        /* Styling Spesifik Masing-masing Elemen */
+        #logo {
+            width: 320px;
+            height: 120px;
+            font-size: 1.8rem;
+            font-weight: 800;
+            /* Logo menggunakan warna putih solid agar lebih stand out (kontras) */
+            background: rgba(255, 255, 255, 0.95);
+            color: #0a192f;
+            border-radius: 60px;
+            box-shadow: 0 15px 35px rgba(255, 255, 255, 0.1);
+        }
+
+        .service-card {
+            width: 220px;
+            height: 280px;
+            font-size: 1.3rem;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .service-icon {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+        }
+
+        #wa-btn {
+            width: 240px;
+            height: 70px;
+            background: rgba(37, 211, 102, 0.85); /* Warna WhatsApp */
+            border-color: rgba(37, 211, 102, 0.5);
+            font-size: 1.1rem;
+            border-radius: 35px;
+            gap: 10px;
+            box-shadow: 0 10px 25px rgba(37, 211, 102, 0.2);
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- DOM Elements (Elemen HTML yang akan disinkronisasikan sebagai Object Fisik) -->
+    <div id="logo" class="matter-elem">
+        PT. Berkah Jaya
+    </div>
+    
+    <div id="card-furniture" class="matter-elem service-card">
+        <span class="service-icon">🛋️</span>
+        Custom Furniture
+    </div>
+    
+    <div id="card-interior" class="matter-elem service-card">
+        <span class="service-icon">📐</span>
+        Interior Design
+    </div>
+    
+    <div id="wa-btn" class="matter-elem">
+        <span style="font-size: 1.5rem;">💬</span>
+        Konsultasi WA
+    </div>
+
+    <!-- Matter.js Physics Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script>
+        // --- 1. INISIALISASI MATTER.JS ---
+        const Engine = Matter.Engine,
+              Runner = Matter.Runner,
+              Bodies = Matter.Bodies,
+              Composite = Matter.Composite,
+              MouseConstraint = Matter.MouseConstraint,
+              Mouse = Matter.Mouse;
+
+        const engine = Engine.create();
+        const world = engine.world;
+        
+        // Zero Gravity Environment:
+        // Menset sumbu Y ke nilai yang sangat kecil (0.001) agar elemen terlihat melayang (micro-gravity).
+        engine.world.gravity.y = 0.001; 
+        engine.world.gravity.x = 0;
+
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        // --- 2. MEMBUAT BATAS LAYAR (WALLS) ---
+        // Membuat dinding invisible (static bodies) agar objek memantul saat dilempar
+        const wallOptions = { 
+            isStatic: true, 
+            restitution: 0.8 // Bouncy effect saat objek menabrak tembok
+        };
+        const ground = Bodies.rectangle(width / 2, height + 50, width, 100, wallOptions);
+        const ceiling = Bodies.rectangle(width / 2, -50, width, 100, wallOptions);
+        const leftWall = Bodies.rectangle(-50, height / 2, 100, height, wallOptions);
+        const rightWall = Bodies.rectangle(width + 50, height / 2, 100, height, wallOptions);
+
+        Composite.add(world, [ground, ceiling, leftWall, rightWall]);
+
+        // --- 3. HTML DOM TO PHYSICS BODIES ---
+        // Mengaitkan ID HTML dengan ukuran awal posisinya (X, Y) serta width (W) dan height (H)
+        const elementsData = [
+            { id: 'logo', x: width / 2, y: height / 2 - 150, w: 320, h: 120 },
+            { id: 'card-furniture', x: width / 2 - 200, y: height / 2 + 50, w: 220, h: 280 },
+            { id: 'card-interior', x: width / 2 + 200, y: height / 2 + 50, w: 220, h: 280 },
+            { id: 'wa-btn', x: width / 2, y: height / 2 + 250, w: 240, h: 70 }
+        ];
+
+        const bodies = [];
+        const domElements = [];
+
+        // Loop untuk membuat physics body untuk masing-masing elemen HTML
+        elementsData.forEach(data => {
+            const elem = document.getElementById(data.id);
+            domElements.push(elem);
+
+            // Buat rectangular body
+            const body = Bodies.rectangle(data.x, data.y, data.w, data.h, {
+                restitution: 0.9,       // Bounciness (tingkat pantulan)
+                friction: 0.1,          // Gesekan
+                frictionAir: 0.015,     // Gesekan udara (agar gerakan mulus dan tidak terlalu cepat berhenti)
+                angle: (Math.random() - 0.5) * 0.4, // Rotasi awal acak
+                chamfer: { radius: 20 } // Radius yang menyerupai border-radius pada CSS (agar collision lebih akurat)
+            });
+            bodies.push(body);
+        });
+
+        // Masukkan objek kardus/elemen ke dalam environment
+        Composite.add(world, bodies);
+
+        // --- 4. MOUSE CONSTRAINT (INTERAKSI DRAG & THROW) ---
+        // Menangkap event mouse/touch sehingga user dapat melempar objek
+        const mouse = Mouse.create(document.body);
+        const mouseConstraint = MouseConstraint.create(engine, {
+            mouse: mouse,
+            constraint: {
+                stiffness: 0.2, // Kekakuan (kelenturan tarikan)
+                render: { visible: false } // tidak merender garis tarikan Matter.js
+            }
+        });
+        Composite.add(world, mouseConstraint);
+
+        // --- 5. JALANKAN PHYSICS ENGINE ---
+        // Menggunakan Matter.Runner daripada Render karena kita akan pakai DOM HTML
+        Runner.run(Runner.create(), engine);
+
+        // --- 6. DOM RENDERING SYNC (ANIMATION LOOP) ---
+        // Fungsi utama untuk mencocokkan kordinat physics bodies dari Matter.js ke CSS elemen HTML
+        function updateDOM() {
+            for (let i = 0; i < bodies.length; i++) {
+                const body = bodies[i];
+                const elem = domElements[i];
+
+                // Dalam Matter.js posisi titik koordinat x,y berada pada "tengah" (center) kotak.
+                // Karenanya, kita berikan penyesuaian di CSS transform origin (sudah di set 'center' di CSS).
+                // Kita harus menghitung titik atas kirinya agar transform: translate() CSS meletakan yang pas.
+                const x = body.position.x - (elementsData[i].w / 2);
+                const y = body.position.y - (elementsData[i].h / 2);
+                const angle = body.angle;
+
+                // Terapkan posisi dan rotasi ke properti Transform Element UI
+                elem.style.transform = `translate(${x}px, ${y}px) rotate(${angle}rad)`;
+            }
+
+            // Loop panggil terus menerus tiap frame
+            requestAnimationFrame(updateDOM);
+        }
+
+        // Jalankan loop sinkronisasinya
+        updateDOM();
+
+        // --- 7. HANDLE WINDOW RESIZE ---
+        // Jika browser di-resize, dinding penjaga (walls) ikut menyesuaikan posisinya
+        window.addEventListener('resize', () => {
+            Matter.Body.setPosition(ground, { x: window.innerWidth / 2, y: window.innerHeight + 50 });
+            Matter.Body.setPosition(rightWall, { x: window.innerWidth + 50, y: window.innerHeight / 2 });
+            Matter.Body.setPosition(ceiling, { x: window.innerWidth / 2, y: -50 });
+            Matter.Body.setPosition(leftWall, { x: -50, y: window.innerHeight / 2 });
+        });
+
+    </script>
+</body>
+</html>
